@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简单寻宝游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #2c3e50, #4a235a);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #f1c40f;
+            text-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+        }
+        
+        .progress-container {
+            margin: 20px 0;
+        }
+        
+        .progress-bar {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #e74c3c, #f39c12);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        
+        .steps {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .step {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s ease;
+            opacity: 0.6;
+        }
+        
+        .step.active {
+            opacity: 1;
+            background: rgba(52, 152, 219, 0.3);
+            transform: scale(1.02);
+        }
+        
+        .step.completed {
+            opacity: 0.8;
+            background: rgba(46, 204, 113, 0.3);
+        }
+        
+        .step-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+        
+        .step-content {
+            flex: 1;
+        }
+        
+        .step-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .step-description {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        button {
+            background: linear-gradient(90deg, #e74c3c, #f39c12);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        button:disabled {
+            background: #7f8c8d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .log-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .log-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+            color: #f1c40f;
+        }
+        
+        .log-entry {
+            padding: 5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+        
+        .success {
+            color: #2ecc71;
+        }
+        
+        .error {
+            color: #e74c3c;
+        }
+        
+        .treasure-result {
+            text-align: center;
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(241, 196, 15, 0.2);
+            border-radius: 10px;
+            display: none;
+            animation: pulse 2s infinite;
+        }
+        
+        .treasure-result.show {
+            display: block;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .treasure-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>简单寻宝游戏</h1>
+        
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress" id="progress"></div>
+            </div>
+            <div id="progress-text" style="text-align: center;">0%</div>
+        </div>
+        
+        <div class="steps">
+            <div class="step" id="step1">
+                <div class="step-icon">1</div>
+                <div class="step-content">
+                    <div class="step-title">寻找线索</div>
+                    <div class="step-description">在图书馆寻找古老地图...</div>
+                </div>
+            </div>
+            
+            <div class="step" id="step2">
+                <div class="step-icon">2</div>
+                <div class="step-content">
+                    <div class="step-title">破解密码</div>
+                    <div class="step-description">解读地图上的神秘符号...</div>
+                </div>
+            </div>
+            
+            <div class="step" id="step3">
+                <div class="step-icon">3</div>
+                <div class="step-content">
+                    <div class="step-title">寻找宝藏</div>
+                    <div class="step-description">根据线索寻找宝藏位置...</div>
+                </div>
+            </div>
+            
+            <div class="step" id="step4">
+                <div class="step-icon">4</div>
+                <div class="step-content">
+                    <div class="step-title">打开宝箱</div>
+                    <div class="step-description">获得传说中的宝藏...</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="start-btn">开始寻宝</button>
+            <button id="reset-btn" disabled>重新开始</button>
+        </div>
+        
+        <div class="log-container">
+            <div class="log-title">寻宝日志</div>
+            <div id="log-entries"></div>
+        </div>
+        
+        <div class="treasure-result" id="treasure-result">
+            <div class="treasure-icon">💎</div>
+            <h2>恭喜！你找到了宝藏！</h2>
+            <p id="result-description"></p>
+        </div>
+    </div>
+
+    <script>
+        // 简单的宝藏地图API
+        class TreasureMap {
+            static async findClue() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve("在古老的图书馆里找到了一张泛黄的地图...");
+                    }, 1500);
+                });
+            }
+
+            static async decodeMap(clue) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        if (!clue) {
+                            reject("没有地图可以解码!");
+                        }
+                        // 模拟解码过程
+                        const success = Math.random() > 0.2;
+                        if (success) {
+                            resolve("地图解码成功!宝藏位于西山的神庙中...");
+                        } else {
+                            reject("地图解码失败!符号太过复杂...");
+                        }
+                    }, 2000);
+                });
+            }
+
+            static async searchTreasure(location) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        if (!location) {
+                            reject("没有位置信息!");
+                        }
+                        
+                        // 模拟寻找过程
+                        const success = Math.random() > 0.3;
+                        if (success) {
+                            resolve("成功找到神庙!发现了一个神秘的宝箱...");
+                        } else {
+                            reject("在森林中迷路了!需要重新寻找路径...");
+                        }
+                    }, 2500);
+                });
+            }
+
+            static async openBox() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve("恭喜!你找到了传说中的宝藏 - 一颗闪耀的宝石!");
+                    }, 1500);
+                });
+            }
+        }
+
+        // 寻宝游戏控制器
+        class TreasureGame {
+            constructor() {
+                this.steps = 4;
+                this.currentStep = 0;
+                this.isRunning = false;
+                this.startBtn = document.getElementById('start-btn');
+                this.resetBtn = document.getElementById('reset-btn');
+                this.progressBar = document.getElementById('progress');
+                this.progressText = document.getElementById('progress-text');
+                this.logEntries = document.getElementById('log-entries');
+                this.treasureResult = document.getElementById('treasure-result');
+                
+                this.setupEventListeners();
+            }
+            
+            setupEventListeners() {
+                this.startBtn.addEventListener('click', () => this.startGame());
+                this.resetBtn.addEventListener('click', () => this.resetGame());
+            }
+            
+            async startGame() {
+                if (this.isRunning) return;
+                
+                this.isRunning = true;
+                this.startBtn.disabled = true;
+                this.resetBtn.disabled = true;
+                
+                try {
+                    await this.findTreasure();
+                } catch (error) {
+                    this.addLog(`寻宝失败: ${error}`, 'error');
+                    this.resetBtn.disabled = false;
+                }
+                
+                this.isRunning = false;
+            }
+            
+            async findTreasure() {
+                this.resetGame();
+                
+                try {
+                    // 步骤1: 寻找线索
+                    this.updateProgress(1, "正在寻找线索...");
+                    const clue = await TreasureMap.findClue();
+                    this.addLog(clue, 'success');
+                    
+                    // 步骤2: 破解密码
+                    this.updateProgress(2, "正在破解密码...");
+                    const location = await TreasureMap.decodeMap(clue);
+                    this.addLog(location, 'success');
+                    
+                    // 步骤3: 寻找宝藏
+                    this.updateProgress(3, "正在寻找宝藏...");
+                    const treasureLocation = await TreasureMap.searchTreasure(location);
+                    this.addLog(treasureLocation, 'success');
+                    
+                    // 步骤4: 打开宝箱
+                    this.updateProgress(4, "正在打开宝箱...");
+                    const treasure = await TreasureMap.openBox();
+                    this.addLog(treasure, 'success');
+                    
+                    // 显示宝藏结果
+                    this.showTreasureResult(treasure);
+                    this.resetBtn.disabled = false;
+                    
+                } catch (error) {
+                    this.addLog(`寻宝过程中遇到问题: ${error}`, 'error');
+                    throw error;
+                }
+            }
+            
+            updateProgress(step, message) {
+                this.currentStep = step;
+                const progressPercent = (step / this.steps) * 100;
+                
+                // 更新进度条
+                this.progressBar.style.width = `${progressPercent}%`;
+                this.progressText.textContent = `${Math.round(progressPercent)}%`;
+                
+                // 更新步骤状态
+                for (let i = 1; i <= this.steps; i++) {
+                    const stepElement = document.getElementById(`step${i}`);
+                    stepElement.classList.remove('active', 'completed');
+                    
+                    if (i < step) {
+                        stepElement.classList.add('completed');
+                    } else if (i === step) {
+                        stepElement.classList.add('active');
+                    }
+                }
+                
+                this.addLog(message);
+            }
+            
+            addLog(message, type = '') {
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry ${type}`;
+                
+                const timestamp = new Date().toLocaleTimeString();
+                logEntry.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+                
+                this.logEntries.appendChild(logEntry);
+                this.logEntries.scrollTop = this.logEntries.scrollHeight;
+            }
+            
+            showTreasureResult(message) {
+                document.getElementById('result-description').textContent = message;
+                this.treasureResult.classList.add('show');
+            }
+            
+            resetGame() {
+                this.currentStep = 0;
+                this.progressBar.style.width = '0%';
+                this.progressText.textContent = '0%';
+                this.logEntries.innerHTML = '';
+                this.treasureResult.classList.remove('show');
+                
+                // 重置所有步骤状态
+                for (let i = 1; i <= this.steps; i++) {
+                    const stepElement = document.getElementById(`step${i}`);
+                    stepElement.classList.remove('active', 'completed');
+                }
+                
+                this.startBtn.disabled = false;
+                this.resetBtn.disabled = true;
+            }
+        }
+
+        // 初始化游戏
+        document.addEventListener('DOMContentLoaded', () => {
+            new TreasureGame();
+        });
+    </script>
+</body>
+</html>
